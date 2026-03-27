@@ -145,19 +145,3 @@ Logged at approximately 1 Hz starting at 13:24:30. Contains GPS track for the fu
 | `Adafruit_BMP085_U` | altimiter.hpp |
 | `Adafruit_L3GD20_U` | altimiter.hpp |
 | `SD` | print_gps_data.hpp, fullTest, L1_BLims_Test_Launch |
-
----
-
-## Status
-
-Most sensor and control modules are **stubbed** (function signatures and comments present, implementations empty). The GPS module and SD logging are fully implemented. `transmitter.c` has compilation errors and needs to be fixed before use.
-
-| Module | Status |
-|--------|--------|
-| GPS reading & logging | Complete |
-| Barometric altimeter | Stubbed |
-| Sensor fusion | Stubbed |
-| Flight state machine | Stubbed |
-| Servo control | Partial (setup + write complete, `calc_servo` stubbed) |
-| RC transmitter input | Incomplete (syntax errors) |
-| Main loop integration | Stubbed |
