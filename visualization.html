@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BLiMS Flight Computer — Cornell Rocketry Team</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080c14;
+    --bg2: #0d1420;
+    --bg3: #111926;
+    --grid: rgba(255,255,255,0.03);
+    --accent: #00e5ff;
+    --accent2: #ff6b35;
+    --accent3: #7fff6b;
+    --accent4: #ffcc00;
+    --dim: rgba(255,255,255,0.4);
+    --text: #e8f0ff;
+    --mono: 'Share Tech Mono', monospace;
+    --display: 'Orbitron', monospace;
+    --body: 'DM Sans', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--body);
+    overflow-x: hidden;
+    background-image:
+      repeating-linear-gradient(0deg, var(--grid) 0px, var(--grid) 1px, transparent 1px, transparent 60px),
+      repeating-linear-gradient(90deg, var(--grid) 0px, var(--grid) 1px, transparent 1px, transparent 60px);
+  }
+
+  /* ── HEADER ── */
+  header {
+    padding: 48px 60px 32px;
+    border-bottom: 1px solid rgba(0,229,255,0.15);
+    display: flex;
+    align-items: flex-end;
+    gap: 32px;
+    position: relative;
+  }
+  header::after {
+    content: '';
+    position: absolute;
+    bottom: -1px; left: 60px;
+    width: 120px; height: 2px;
+    background: var(--accent);
+  }
+  .header-badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--accent);
+    text-transform: uppercase;
+    border: 1px solid var(--accent);
+    padding: 4px 10px;
+    margin-bottom: 8px;
+    display: inline-block;
+  }
+  h1 {
+    font-family: var(--display);
+    font-size: clamp(24px, 4vw, 42px);
+    font-weight: 900;
+    letter-spacing: 2px;
+    line-height: 1;
+    text-transform: uppercase;
+  }
+  h1 span { color: var(--accent); }
+  .header-sub {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--dim);
+    letter-spacing: 2px;
+    margin-top: 8px;
+  }
+  .header-right {
+    margin-left: auto;
+    text-align: right;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--dim);
+    line-height: 2;
+  }
+
+  /* ── SECTION TITLES ── */
+  .section {
+    padding: 60px;
+  }
+  .section-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 4px;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  h2 {
+    font-family: var(--display);
+    font-size: clamp(18px, 2.5vw, 26px);
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 40px;
+  }
+
+  /* ── FLIGHT PATH ANIMATION ── */
+  #flight-section {
+    background: var(--bg2);
+    border-top: 1px solid rgba(255,255,255,0.05);
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+  .flight-canvas-wrap {
+    position: relative;
+    width: 100%;
+    height: 520px;
+  }
+  #flight-svg {
+    width: 100%;
+    height: 100%;
+  }
+  .phase-label {
+    position: absolute;
+    top: 20px;
+    right: 0;
+    background: var(--bg3);
+    border: 1px solid var(--accent);
+    border-right: none;
+    padding: 10px 20px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--accent);
+  }
+  .phase-label span { color: var(--text); font-size: 13px; display: block; margin-top: 2px; }
+
+  /* ── TELEMETRY STRIP ── */
+  .telemetry-strip {
+    display: flex;
+    gap: 1px;
+    margin-top: 24px;
+    background: rgba(0,229,255,0.1);
+    border: 1px solid rgba(0,229,255,0.2);
+    overflow: hidden;
+  }
+  .telem-cell {
+    flex: 1;
+    padding: 12px 16px;
+    background: var(--bg3);
+    border-right: 1px solid rgba(0,229,255,0.1);
+  }
+  .telem-cell:last-child { border-right: none; }
+  .telem-key {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--dim);
+    text-transform: uppercase;
+  }
+  .telem-val {
+    font-family: var(--mono);
+    font-size: 18px;
+    color: var(--accent);
+    margin-top: 2px;
+    transition: color 0.3s;
+  }
+  .telem-unit {
+    font-size: 10px;
+    color: var(--dim);
+    margin-left: 3px;
+  }
+
+  /* ── STATE MACHINE ── */
+  #fsm-section { border-bottom: 1px solid rgba(255,255,255,0.05); }
+  #fsm-svg { width: 100%; height: 420px; }
+  .fsm-tooltip {
+    position: absolute;
+    background: var(--bg3);
+    border: 1px solid var(--accent);
+    padding: 12px 16px;
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.8;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+    max-width: 260px;
+    z-index: 10;
+  }
+  .fsm-tooltip.show { opacity: 1; }
+  .fsm-tooltip .tt-title { color: var(--accent); font-size: 12px; margin-bottom: 6px; letter-spacing: 2px; }
+  .fsm-tooltip .tt-entry { color: var(--accent3); }
+  .fsm-tooltip .tt-exit { color: var(--accent2); }
+
+  /* ── DATA FLOW ── */
+  #dataflow-section { background: var(--bg2); border-bottom: 1px solid rgba(255,255,255,0.05); }
+  #dataflow-svg { width: 100%; height: 380px; }
+
+  /* ── STEERING LOGIC ── */
+  #steering-section {}
+  .steering-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+    align-items: start;
+  }
+  #steering-svg { width: 100%; height: 340px; }
+  .servo-panel {
+    background: var(--bg3);
+    border: 1px solid rgba(255,255,255,0.08);
+    padding: 28px;
+  }
+  .servo-panel h3 {
+    font-family: var(--display);
+    font-size: 13px;
+    letter-spacing: 2px;
+    color: var(--accent);
+    margin-bottom: 24px;
+  }
+  .servo-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .servo-name {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 1px;
+    width: 70px;
+    color: var(--dim);
+  }
+  .servo-bar-wrap {
+    flex: 1;
+    height: 8px;
+    background: rgba(255,255,255,0.05);
+    position: relative;
+  }
+  .servo-bar {
+    height: 100%;
+    background: var(--accent);
+    transition: width 0.4s cubic-bezier(.4,0,.2,1);
+    position: relative;
+  }
+  .servo-bar::after {
+    content: '';
+    position: absolute;
+    right: -1px; top: -3px;
+    width: 2px; height: 14px;
+    background: white;
+  }
+  .servo-val {
+    font-family: var(--mono);
+    font-size: 12px;
+    width: 52px;
+    text-align: right;
+    color: var(--accent);
+  }
+  .course-display {
+    margin-top: 28px;
+    padding-top: 20px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .course-row {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--dim);
+    margin-bottom: 8px;
+  }
+  .course-row span { color: var(--text); }
+  .course-error-bar {
+    height: 4px;
+    background: rgba(255,255,255,0.05);
+    margin-top: 12px;
+    position: relative;
+  }
+  .course-error-fill {
+    position: absolute;
+    top: 0; height: 100%;
+    background: var(--accent2);
+    transition: all 0.4s;
+  }
+  .center-tick {
+    position: absolute;
+    left: 50%; top: -4px;
+    width: 1px; height: 12px;
+    background: var(--dim);
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    padding: 32px 60px;
+    border-top: 1px solid rgba(255,255,255,0.05);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: rgba(255,255,255,0.2);
+    letter-spacing: 2px;
+  }
+
+  /* ── ANIMATIONS ── */
+  @keyframes pulse-ring {
+    0% { transform: scale(1); opacity: 0.6; }
+    100% { transform: scale(2.5); opacity: 0; }
+  }
+  @keyframes blink {
+    0%, 100% { opacity: 1; } 50% { opacity: 0.3; }
+  }
+  .blink { animation: blink 1s infinite; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div>
+    <div class="header-badge">Cornell Rocketry Team</div>
+    <h1><span>BLiMS</span> Flight Computer</h1>
+    <div class="header-sub">Brake Line Manipulation System · Arduino Mega Autopilot · v2025</div>
+  </div>
+  <div class="header-right">
+    Arduino Mega · Adafruit 10DOF<br>
+    TinyGPS+ · PWMServo<br>
+    Parafoil Steering System
+  </div>
+</header>
+
+<!-- FLIGHT PATH ANIMATION -->
+<section class="section" id="flight-section">
+  <div class="section-label">01 / Flight Simulation</div>
+  <h2>Autonomous Flight Profile</h2>
+  <div class="flight-canvas-wrap">
+    <svg id="flight-svg" viewBox="0 0 1200 500" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <filter id="glow">
+          <feGaussianBlur stdDeviation="3" result="blur"/>
+          <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <filter id="glow-strong">
+          <feGaussianBlur stdDeviation="6" result="blur"/>
+          <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <linearGradient id="trail-grad" x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0%" stop-color="#00e5ff" stop-opacity="0"/>
+          <stop offset="100%" stop-color="#00e5ff" stop-opacity="0.8"/>
+        </linearGradient>
+        <linearGradient id="glide-grad" x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0%" stop-color="#ff6b35" stop-opacity="0.8"/>
+          <stop offset="100%" stop-color="#ff6b35" stop-opacity="0"/>
+        </linearGradient>
+        <marker id="arrow" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto">
+          <path d="M0,0 L6,3 L0,6 Z" fill="#00e5ff" opacity="0.6"/>
+        </marker>
+      </defs>
+
+      <!-- Ground line -->
+      <line x1="60" y1="440" x2="1140" y2="440" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
+      <!-- Ground label -->
+      <text x="70" y="458" font-family="'Share Tech Mono'" font-size="10" fill="rgba(255,255,255,0.3)" letter-spacing="2">GROUND LEVEL</text>
+      <!-- Altitude markers -->
+      <g font-family="'Share Tech Mono'" font-size="9" fill="rgba(255,255,255,0.2)" letter-spacing="1">
+        <text x="30" y="443">0m</text>
+        <text x="18" y="363">250m</text>
+        <text x="18" y="283">500m</text>
+        <text x="18" y="203">750m</text>
+        <text x="8" y="123">1000m</text>
+        <text x="8" y="63">~1500m</text>
+        <!-- dashed altitude lines -->
+        <line x1="60" y1="360" x2="1140" y2="360" stroke="rgba(255,255,255,0.04)" stroke-width="1" stroke-dasharray="4,8"/>
+        <line x1="60" y1="280" x2="1140" y2="280" stroke="rgba(255,255,255,0.04)" stroke-width="1" stroke-dasharray="4,8"/>
+        <line x1="60" y1="200" x2="1140" y2="200" stroke="rgba(255,255,255,0.04)" stroke-width="1" stroke-dasharray="4,8"/>
+        <line x1="60" y1="120" x2="1140" y2="120" stroke="rgba(255,255,255,0.06)" stroke-width="1" stroke-dasharray="4,4"/>
+        <text x="62" y="116" font-family="'Share Tech Mono'" font-size="9" fill="rgba(255,107,53,0.5)" letter-spacing="1">PARAFOIL DEPLOY</text>
+      </g>
+
+      <!-- Launch pad marker -->
+      <rect x="100" y="432" width="20" height="8" fill="rgba(0,229,255,0.3)" stroke="#00e5ff" stroke-width="1"/>
+      <text x="94" y="420" font-family="'Share Tech Mono'" font-size="9" fill="#00e5ff" letter-spacing="1">LAUNCH</text>
+
+      <!-- Phase zones (background colors) -->
+      <!-- booster zone -->
+      <rect x="130" y="50" width="180" height="390" fill="rgba(255,204,0,0.02)" rx="2"/>
+      <!-- drogue zone -->
+      <rect x="310" y="50" width="220" height="390" fill="rgba(0,229,255,0.02)" rx="2"/>
+      <!-- glide zone -->
+      <rect x="530" y="50" width="580" height="390" fill="rgba(255,107,53,0.02)" rx="2"/>
+
+      <!-- Static flight path (faint) -->
+      <!-- Booster path -->
+      <path d="M 110 440 Q 200 380 260 60" stroke="rgba(255,204,0,0.15)" stroke-width="1.5" fill="none" stroke-dasharray="4,4"/>
+      <!-- Drogue path -->
+      <path d="M 260 60 Q 350 100 430 120" stroke="rgba(0,229,255,0.15)" stroke-width="1.5" fill="none" stroke-dasharray="4,4"/>
+      <!-- Glide path -->
+      <path d="M 430 120 Q 700 200 1060 440" stroke="rgba(255,107,53,0.15)" stroke-width="1.5" fill="none" stroke-dasharray="4,4"/>
+
+      <!-- Home marker -->
+      <circle cx="1080" cy="440" r="6" fill="none" stroke="#7fff6b" stroke-width="1.5" filter="url(#glow)"/>
+      <circle cx="1080" cy="440" r="2" fill="#7fff6b"/>
+      <text x="1060" y="420" font-family="'Share Tech Mono'" font-size="9" fill="#7fff6b" letter-spacing="1">HOME</text>
+
+      <!-- Animated objects -->
+      <g id="rocket-group">
+        <!-- rocket body: nose at (0,-14), points straight UP when rotation=0 -->
+        <polygon id="rocket-body" points="0,-14 5,6 0,4 -5,6" fill="#00e5ff" filter="url(#glow)"/>
+        <!-- exhaust fires downward from base -->
+        <ellipse id="exhaust" cx="0" cy="10" rx="4" ry="6" fill="rgba(255,204,0,0.6)" filter="url(#glow)"/>
+        <!-- drogue chute: small dome above rocket, shown during descent -->
+        <g id="drogue-group" opacity="0">
+          <path d="M0,-28 Q-14,-40 -16,-26 Q-8,-18 0,-16 Q8,-18 16,-26 Q14,-40 0,-28" fill="rgba(0,229,255,0.55)" stroke="#00e5ff" stroke-width="1.2"/>
+          <line x1="-10" y1="-22" x2="-2" y2="-14" stroke="rgba(255,255,255,0.35)" stroke-width="0.8"/>
+          <line x1="10" y1="-22" x2="2" y2="-14" stroke="rgba(255,255,255,0.35)" stroke-width="0.8"/>
+        </g>
+      </g>
+
+      <!-- Parafoil (hidden initially) -->
+      <g id="parafoil-group" opacity="0">
+        <path id="chute" d="M0,-12 Q-18,-22 -20,-8 Q-10,0 0,2 Q10,0 20,-8 Q18,-22 0,-12" fill="rgba(255,107,53,0.6)" stroke="#ff6b35" stroke-width="1.5"/>
+        <!-- lines -->
+        <line x1="-12" y1="-4" x2="0" y2="6" stroke="rgba(255,255,255,0.4)" stroke-width="0.8"/>
+        <line x1="12" y1="-4" x2="0" y2="6" stroke="rgba(255,255,255,0.4)" stroke-width="0.8"/>
+        <!-- payload -->
+        <rect x="-5" y="6" width="10" height="6" fill="#ff6b35" rx="1"/>
+      </g>
+
+      <!-- Pulse ring at deploy point -->
+      <circle id="deploy-ring" cx="430" cy="120" r="8" fill="none" stroke="#00e5ff" stroke-width="1" opacity="0"/>
+
+      <!-- Phase labels on path -->
+      <text x="185" y="240" font-family="'Share Tech Mono'" font-size="10" fill="rgba(255,204,0,0.5)" letter-spacing="2" transform="rotate(-75,185,240)">BOOSTER</text>
+      <text x="375" y="80" font-family="'Share Tech Mono'" font-size="10" fill="rgba(0,229,255,0.5)" letter-spacing="2">DROGUE</text>
+      <text x="650" y="240" font-family="'Share Tech Mono'" font-size="10" fill="rgba(255,107,53,0.5)" letter-spacing="2">MAIN GLIDE</text>
+    </svg>
+
+    <div class="phase-label" id="phase-label">
+      CURRENT PHASE
+      <span id="phase-name">INIT</span>
+    </div>
+  </div>
+
+  <!-- Telemetry strip -->
+  <div class="telemetry-strip">
+    <div class="telem-cell">
+      <div class="telem-key">Phase</div>
+      <div class="telem-val" id="t-phase" style="font-size:13px">INIT</div>
+    </div>
+    <div class="telem-cell">
+      <div class="telem-key">Altitude AGL</div>
+      <div class="telem-val" id="t-alt">0<span class="telem-unit">m</span></div>
+    </div>
+    <div class="telem-cell">
+      <div class="telem-key">V-Speed</div>
+      <div class="telem-val" id="t-vs">0.0<span class="telem-unit">m/s</span></div>
+    </div>
+    <div class="telem-cell">
+      <div class="telem-key">GPS Sats</div>
+      <div class="telem-val" id="t-sats">0</div>
+    </div>
+    <div class="telem-cell">
+      <div class="telem-key">Course</div>
+      <div class="telem-val" id="t-course">---<span class="telem-unit">°</span></div>
+    </div>
+    <div class="telem-cell">
+      <div class="telem-key">Left Servo</div>
+      <div class="telem-val" id="t-lservo">1500<span class="telem-unit">μs</span></div>
+    </div>
+    <div class="telem-cell">
+      <div class="telem-key">Right Servo</div>
+      <div class="telem-val" id="t-rservo">1500<span class="telem-unit">μs</span></div>
+    </div>
+    <div class="telem-cell">
+      <div class="telem-key">Dist. Home</div>
+      <div class="telem-val" id="t-dist">---<span class="telem-unit">m</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- STATE MACHINE -->
+<section class="section" id="fsm-section">
+  <div class="section-label">02 / State Machine</div>
+  <h2>Flight Phase Transitions</h2>
+  <div style="position:relative">
+    <svg id="fsm-svg" viewBox="0 0 1100 400" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L8,3 L0,6 Z" fill="rgba(0,229,255,0.7)"/>
+        </marker>
+        <marker id="arr-warn" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L8,3 L0,6 Z" fill="rgba(255,107,53,0.7)"/>
+        </marker>
+        <filter id="node-glow">
+          <feGaussianBlur stdDeviation="4" result="blur"/>
+          <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+      </defs>
+
+      <!-- Transitions -->
+      <!-- 0→1 -->
+      <line x1="165" y1="200" x2="240" y2="200" stroke="rgba(0,229,255,0.5)" stroke-width="1.5" marker-end="url(#arr)"/>
+      <text x="168" y="193" font-family="'Share Tech Mono'" font-size="8" fill="rgba(0,229,255,0.6)">GPS fix</text>
+      <!-- 1→0 (back arc) -->
+      <path d="M 265 178 Q 215 140 165 178" stroke="rgba(255,107,53,0.4)" stroke-width="1" fill="none" marker-end="url(#arr-warn)" stroke-dasharray="3,3"/>
+      <text x="190" y="147" font-family="'Share Tech Mono'" font-size="8" fill="rgba(255,107,53,0.5)">GPS lost</text>
+      <!-- 1→2 -->
+      <line x1="350" y1="200" x2="430" y2="200" stroke="rgba(0,229,255,0.5)" stroke-width="1.5" marker-end="url(#arr)"/>
+      <text x="352" y="193" font-family="'Share Tech Mono'" font-size="8" fill="rgba(0,229,255,0.6)">v &gt; 5m/s</text>
+      <!-- 2→0 -->
+      <path d="M 460 178 Q 310 100 165 178" stroke="rgba(255,107,53,0.4)" stroke-width="1" fill="none" marker-end="url(#arr-warn)" stroke-dasharray="3,3"/>
+      <text x="295" y="94" font-family="'Share Tech Mono'" font-size="8" fill="rgba(255,107,53,0.5)">GPS lost</text>
+      <!-- 2→3 -->
+      <line x1="540" y1="200" x2="620" y2="200" stroke="rgba(0,229,255,0.5)" stroke-width="1.5" marker-end="url(#arr)"/>
+      <text x="540" y="193" font-family="'Share Tech Mono'" font-size="8" fill="rgba(0,229,255,0.6)">v &lt; -3m/s</text>
+      <!-- 3→2 (anomalous) -->
+      <path d="M 640 178 Q 595 150 545 178" stroke="rgba(255,107,53,0.4)" stroke-width="1" fill="none" marker-end="url(#arr-warn)" stroke-dasharray="3,3"/>
+      <text x="558" y="147" font-family="'Share Tech Mono'" font-size="8" fill="rgba(255,107,53,0.5)">v &gt; 5m/s</text>
+      <!-- 3→4 -->
+      <line x1="730" y1="200" x2="810" y2="200" stroke="rgba(0,229,255,0.5)" stroke-width="1.5" marker-end="url(#arr)"/>
+      <text x="726" y="193" font-family="'Share Tech Mono'" font-size="8" fill="rgba(0,229,255,0.6)">&lt;1000m AGL</text>
+      <!-- 4→5 (spiral, arc up) -->
+      <path d="M 870 178 Q 920 120 970 178" stroke="rgba(255,107,53,0.5)" stroke-width="1.5" fill="none" marker-end="url(#arr-warn)"/>
+      <text x="889" y="117" font-family="'Share Tech Mono'" font-size="8" fill="rgba(255,107,53,0.6)">spin &gt;90°/s</text>
+      <!-- 5→4 (recover) -->
+      <path d="M 965 225" stroke="rgba(127,255,107,0.5)" stroke-width="1.5" fill="none"/>
+      <path d="M 970 222 Q 920 280 870 222" stroke="rgba(127,255,107,0.5)" stroke-width="1.5" fill="none" marker-end="url(#arr)"/>
+      <text x="885" y="290" font-family="'Share Tech Mono'" font-size="8" fill="rgba(127,255,107,0.6)">&lt;45°/s</text>
+      <!-- 4→6 (land, arc down) -->
+      <path d="M 830 222 Q 900 330 1060 222" stroke="rgba(127,255,107,0.5)" stroke-width="1.5" fill="none" marker-end="url(#arr)"/>
+      <text x="910" y="350" font-family="'Share Tech Mono'" font-size="8" fill="rgba(127,255,107,0.6)">&lt;20m AGL · |v|&lt;2m/s</text>
+
+      <!-- Nodes -->
+      <!-- 0: INIT -->
+      <g class="fsm-node" data-phase="0" data-entry="GPS fix acquired" data-exit="GPS healthy + initialized" style="cursor:pointer">
+        <rect x="70" y="172" width="90" height="56" rx="4" fill="#0d1420" stroke="rgba(0,229,255,0.4)" stroke-width="1.5"/>
+        <rect x="70" y="172" width="90" height="4" rx="2" fill="rgba(0,229,255,0.3)"/>
+        <text x="115" y="200" font-family="'Orbitron'" font-size="9" fill="#00e5ff" text-anchor="middle" font-weight="700">INIT</text>
+        <text x="115" y="216" font-family="'Share Tech Mono'" font-size="8" fill="rgba(255,255,255,0.4)" text-anchor="middle">phase 0</text>
+      </g>
+      <!-- 1: LAUNCH MODE -->
+      <g class="fsm-node" data-phase="1" data-entry="GPS fix" data-exit="vspeed &gt; 5 m/s" style="cursor:pointer">
+        <rect x="255" y="172" width="90" height="56" rx="4" fill="#0d1420" stroke="rgba(0,229,255,0.4)" stroke-width="1.5"/>
+        <rect x="255" y="172" width="90" height="4" rx="2" fill="rgba(0,229,255,0.3)"/>
+        <text x="300" y="197" font-family="'Orbitron'" font-size="8" fill="#00e5ff" text-anchor="middle" font-weight="700">LAUNCH</text>
+        <text x="300" y="210" font-family="'Orbitron'" font-size="8" fill="#00e5ff" text-anchor="middle" font-weight="700">MODE</text>
+        <text x="300" y="222" font-family="'Share Tech Mono'" font-size="8" fill="rgba(255,255,255,0.4)" text-anchor="middle">phase 1</text>
+      </g>
+      <!-- 2: BOOSTER -->
+      <g class="fsm-node" data-phase="2" data-entry="vspeed &gt; 5m/s" data-exit="vspeed &lt; -3m/s" style="cursor:pointer">
+        <rect x="445" y="172" width="90" height="56" rx="4" fill="#0d1420" stroke="rgba(255,204,0,0.5)" stroke-width="1.5"/>
+        <rect x="445" y="172" width="90" height="4" rx="2" fill="rgba(255,204,0,0.4)"/>
+        <text x="490" y="200" font-family="'Orbitron'" font-size="9" fill="#ffcc00" text-anchor="middle" font-weight="700">BOOSTER</text>
+        <text x="490" y="216" font-family="'Share Tech Mono'" font-size="8" fill="rgba(255,255,255,0.4)" text-anchor="middle">phase 2</text>
+      </g>
+      <!-- 3: DROGUE -->
+      <g class="fsm-node" data-phase="3" data-entry="vspeed &lt; -3m/s" data-exit="alt &lt;= 1000m AGL" style="cursor:pointer">
+        <rect x="635" y="172" width="90" height="56" rx="4" fill="#0d1420" stroke="rgba(0,229,255,0.4)" stroke-width="1.5"/>
+        <rect x="635" y="172" width="90" height="4" rx="2" fill="rgba(0,229,255,0.3)"/>
+        <text x="680" y="200" font-family="'Orbitron'" font-size="9" fill="#00e5ff" text-anchor="middle" font-weight="700">DROGUE</text>
+        <text x="680" y="216" font-family="'Share Tech Mono'" font-size="8" fill="rgba(255,255,255,0.4)" text-anchor="middle">phase 3</text>
+      </g>
+      <!-- 4: MAIN -->
+      <g class="fsm-node" data-phase="4" data-entry="alt &lt;= 1000m AGL" data-exit="landed or spiral" style="cursor:pointer">
+        <rect x="820" y="172" width="90" height="56" rx="4" fill="#0d1420" stroke="rgba(255,107,53,0.6)" stroke-width="2"/>
+        <rect x="820" y="172" width="90" height="4" rx="2" fill="rgba(255,107,53,0.5)"/>
+        <text x="865" y="200" font-family="'Orbitron'" font-size="9" fill="#ff6b35" text-anchor="middle" font-weight="700">MAIN</text>
+        <text x="865" y="216" font-family="'Share Tech Mono'" font-size="8" fill="rgba(255,255,255,0.4)" text-anchor="middle">phase 4</text>
+      </g>
+      <!-- 5: SPIRAL -->
+      <g class="fsm-node" data-phase="5" data-entry="course rate &gt; 90°/s" data-exit="course rate &lt; 45°/s" style="cursor:pointer">
+        <rect x="960" y="172" width="90" height="56" rx="4" fill="#0d1420" stroke="rgba(255,107,53,0.5)" stroke-width="1.5"/>
+        <rect x="960" y="172" width="90" height="4" rx="2" fill="rgba(255,107,53,0.4)"/>
+        <text x="1005" y="200" font-family="'Orbitron'" font-size="9" fill="#ff6b35" text-anchor="middle" font-weight="700">SPIRAL</text>
+        <text x="1005" y="216" font-family="'Share Tech Mono'" font-size="8" fill="rgba(255,255,255,0.4)" text-anchor="middle">phase 5</text>
+      </g>
+      <!-- 6: LANDED -->
+      <g class="fsm-node" data-phase="6" data-entry="alt &lt;= 20m &amp; |v|&lt;2m/s" data-exit="terminal state" style="cursor:pointer">
+        <rect x="960" y="310" width="90" height="56" rx="4" fill="#0d1420" stroke="rgba(127,255,107,0.5)" stroke-width="1.5"/>
+        <rect x="960" y="310" width="90" height="4" rx="2" fill="rgba(127,255,107,0.4)"/>
+        <text x="1005" y="338" font-family="'Orbitron'" font-size="9" fill="#7fff6b" text-anchor="middle" font-weight="700">LANDED</text>
+        <text x="1005" y="354" font-family="'Share Tech Mono'" font-size="8" fill="rgba(255,255,255,0.4)" text-anchor="middle">phase 6</text>
+      </g>
+
+      <!-- Active indicator (animated) -->
+      <rect id="fsm-active" x="70" y="172" width="90" height="56" rx="4" fill="none" stroke="#00e5ff" stroke-width="2.5" opacity="0.8" filter="url(#node-glow)"/>
+    </svg>
+    <div class="fsm-tooltip" id="fsm-tooltip">
+      <div class="tt-title" id="tt-title">PHASE</div>
+      <div style="margin-bottom:4px; font-size:10px; color:rgba(255,255,255,0.5)">ENTRY</div>
+      <div class="tt-entry" id="tt-entry"></div>
+      <div style="margin-top:8px; margin-bottom:4px; font-size:10px; color:rgba(255,255,255,0.5)">EXIT</div>
+      <div class="tt-exit" id="tt-exit"></div>
+    </div>
+  </div>
+</section>
+
+<!-- DATA FLOW -->
+<section class="section" id="dataflow-section">
+  <div class="section-label">03 / Data Flow</div>
+  <h2>Sensor Pipeline</h2>
+  <svg id="dataflow-svg" viewBox="0 0 1100 360" preserveAspectRatio="xMidYMid meet">
+    <defs>
+      <marker id="pipe-arr" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto">
+        <path d="M0,0 L7,3 L0,6 Z" fill="rgba(0,229,255,0.8)"/>
+      </marker>
+      <marker id="pipe-arr2" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto">
+        <path d="M0,0 L7,3 L0,6 Z" fill="rgba(255,107,53,0.8)"/>
+      </marker>
+    </defs>
+
+    <!-- SENSORS column -->
+    <!-- GPS box -->
+    <rect x="40" y="40" width="180" height="100" rx="3" fill="#0d1420" stroke="rgba(0,229,255,0.3)" stroke-width="1.5"/>
+    <rect x="40" y="40" width="180" height="3" rx="1" fill="rgba(0,229,255,0.5)"/>
+    <text x="130" y="62" font-family="'Orbitron'" font-size="10" fill="#00e5ff" text-anchor="middle" font-weight="700">GPS MODULE</text>
+    <text x="130" y="80" font-family="'Share Tech Mono'" font-size="9" fill="rgba(255,255,255,0.4)" text-anchor="middle">TinyGPS+ · Serial1</text>
+    <text x="130" y="96" font-family="'Share Tech Mono'" font-size="9" fill="rgba(255,255,255,0.5)" text-anchor="middle">lat / lon / alt / course</text>
+    <text x="130" y="110" font-family="'Share Tech Mono'" font-size="9" fill="rgba(255,255,255,0.5)" text-anchor="middle">velocity / HDOP / sats</text>
+    <text x="130" y="126" font-family="'Share Tech Mono'" font-size="9" fill="rgba(0,229,255,0.6)" text-anchor="middle">9600 baud · pins 18/19</text>
+
+    <!-- BARO box -->
+    <rect x="40" y="165" width="180" height="85" rx="3" fill="#0d1420" stroke="rgba(0,229,255,0.3)" stroke-width="1.5"/>
+    <rect x="40" y="165" width="180" height="3" rx="1" fill="rgba(0,229,255,0.5)"/>
+    <text x="130" y="187" font-family="'Orbitron'" font-size="10" fill="#00e5ff" text-anchor="middle" font-weight="700">BAROMETER</text>
+    <text x="130" y="205" font-family="'Share Tech Mono'" font-size="9" fill="rgba(255,255,255,0.4)" text-anchor="middle">BMP085 · I2C · 10DOF</text>
+    <text x="130" y="221" font-family="'Share Tech Mono'" font-size="9" fill="rgba(255,255,255,0.5)" text-anchor="middle">pressure → altitude</text>
+    <text x="130" y="237" font-family="'Share Tech Mono'" font-size="9" fill="rgba(255,255,255,0.5)" text-anchor="middle">movingAvg(50)</text>
+
+    <!-- IMU box -->
+    <rect x="40" y="272" width="180" height="70" rx="3" fill="#0d1420" stroke="rgba(255,255,255,0.15)" stroke-width="1.5" stroke-dasharray="4,3"/>
+    <text x="130" y="295" font-family="'Orbitron'" font-size="10" fill="rgba(255,255,255,0.3)" text-anchor="middle" font-weight="700">IMU</text>
+    <text x="130" y="313" font-family="'Share Tech Mono'" font-size="9" fill="rgba(255,255,255,0.2)" text-anchor="middle">LSM303 + L3GD20</text>
+    <text x="130" y="329" font-family="'Share Tech Mono'" font-size="9" fill="rgba(255,255,255,0.2)" text-anchor="middle">accel / mag / gyro</text>
+
+    <!-- Arrows to fusion -->
+    <line x1="220" y1="90" x2="370" y2="175" stroke="rgba(0,229,255,0.5)" stroke-width="1.5" marker-end="url(#pipe-arr)"/>
+    <line x1="220" y1="207" x2="370" y2="195" stroke="rgba(0,229,255,0.5)" stroke-width="1.5" marker-end="url(#pipe-arr)"/>
+    <!-- IMU dashed arrow -->
+    <line x1="220" y1="307" x2="370" y2="230" stroke="rgba(255,255,255,0.15)" stroke-width="1" marker-end="url(#pipe-arr)" stroke-dasharray="4,4"/>
+
+    <!-- FUSION box -->
+    <rect x="370" y="140" width="200" height="120" rx="3" fill="#0d1420" stroke="rgba(0,229,255,0.5)" stroke-width="2"/>
+    <rect x="370" y="140" width="200" height="4" rx="1" fill="#00e5ff" opacity="0.6"/>
+    <text x="470" y="165" font-family="'Orbitron'" font-size="11" fill="#00e5ff" text-anchor="middle" font-weight="700">FUSION</text>
+    <text x="470" y="183" font-family="'Share Tech Mono'" font-size="8" fill="rgba(255,255,255,0.5)" text-anchor="middle">mergedposition.hpp</text>
+    <text x="470" y="202" font-family="'Share Tech Mono'" font-size="9" fill="rgba(255,255,255,0.6)" text-anchor="middle">merged_alt =</text>
+    <text x="470" y="216" font-family="'Share Tech Mono'" font-size="9" fill="rgba(255,255,255,0.6)" text-anchor="middle">baro×w₁ + gps×w₂</text>
+    <text x="470" y="234" font-family="'Share Tech Mono'" font-size="8" fill="rgba(0,229,255,0.5)" text-anchor="middle">w: 0.0–1.0 per health</text>
+    <text x="470" y="250" font-family="'Share Tech Mono'" font-size="8" fill="rgba(0,229,255,0.5)" text-anchor="middle">GPS healthy → w=1.0</text>
+
+    <!-- Arrow fusion → state machine -->
+    <line x1="570" y1="200" x2="680" y2="200" stroke="rgba(0,229,255,0.6)" stroke-width="2" marker-end="url(#pipe-arr)"/>
+    <text x="595" y="192" font-family="'Share Tech Mono'" font-size="9" fill="rgba(0,229,255,0.6)">merged_alt</text>
+    <text x="595" y="215" font-family="'Share Tech Mono'" font-size="9" fill="rgba(0,229,255,0.6)">merged_vspeed</text>
+
+    <!-- STATE MACHINE box -->
+    <rect x="680" y="120" width="175" height="160" rx="3" fill="#0d1420" stroke="rgba(255,107,53,0.5)" stroke-width="2"/>
+    <rect x="680" y="120" width="175" height="4" rx="1" fill="#ff6b35" opacity="0.6"/>
+    <text x="767" y="146" font-family="'Orbitron'" font-size="10" fill="#ff6b35" text-anchor="middle" font-weight="700">STATE</text>
+    <text x="767" y="160" font-family="'Orbitron'" font-size="10" fill="#ff6b35" text-anchor="middle" font-weight="700">MACHINE</text>
+    <text x="767" y="178" font-family="'Share Tech Mono'" font-size="8" fill="rgba(255,255,255,0.4)" text-anchor="middle">flight_phase.hpp</text>
+    <text x="767" y="198" font-family="'Share Tech Mono'" font-size="9" fill="rgba(255,255,255,0.6)" text-anchor="middle">fs_Switch()</text>
+    <text x="767" y="216" font-family="'Share Tech Mono'" font-size="8" fill="rgba(255,255,255,0.4)" text-anchor="middle">7 flight phases</text>
+    <text x="767" y="232" font-family="'Share Tech Mono'" font-size="8" fill="rgba(255,255,255,0.4)" text-anchor="middle">transition logic</text>
+    <text x="767" y="250" font-family="'Share Tech Mono'" font-size="8" fill="rgba(255,255,255,0.4)" text-anchor="middle">sets flight_mode</text>
+    <text x="767" y="268" font-family="'Share Tech Mono'" font-size="8" fill="rgba(255,255,255,0.4)" text-anchor="middle">spiral / deployed flags</text>
+
+    <!-- Arrow to servos -->
+    <line x1="855" y1="200" x2="955" y2="200" stroke="rgba(255,107,53,0.6)" stroke-width="2" marker-end="url(#pipe-arr2)"/>
+    <text x="870" y="192" font-family="'Share Tech Mono'" font-size="9" fill="rgba(255,107,53,0.6)">flight_mode</text>
+    <text x="870" y="215" font-family="'Share Tech Mono'" font-size="9" fill="rgba(255,107,53,0.6)">courseToHome</text>
+
+    <!-- SERVOS box -->
+    <rect x="955" y="140" width="130" height="120" rx="3" fill="#0d1420" stroke="rgba(127,255,107,0.5)" stroke-width="2"/>
+    <rect x="955" y="140" width="130" height="4" rx="1" fill="#7fff6b" opacity="0.6"/>
+    <text x="1020" y="165" font-family="'Orbitron'" font-size="10" fill="#7fff6b" text-anchor="middle" font-weight="700">SERVOS</text>
+    <text x="1020" y="183" font-family="'Share Tech Mono'" font-size="8" fill="rgba(255,255,255,0.4)" text-anchor="middle">servos.hpp</text>
+    <text x="1020" y="202" font-family="'Share Tech Mono'" font-size="9" fill="rgba(255,255,255,0.6)" text-anchor="middle">calc_servo()</text>
+    <text x="1020" y="220" font-family="'Share Tech Mono'" font-size="9" fill="rgba(255,255,255,0.6)" text-anchor="middle">LEFT → pin 9</text>
+    <text x="1020" y="236" font-family="'Share Tech Mono'" font-size="9" fill="rgba(255,255,255,0.6)" text-anchor="middle">RIGHT → pin 10</text>
+    <text x="1020" y="252" font-family="'Share Tech Mono'" font-size="8" fill="rgba(127,255,107,0.5)" text-anchor="middle">50 Hz · 1000-2000μs</text>
+  </svg>
+</section>
+
+<!-- STEERING LOGIC -->
+<section class="section" id="steering-section">
+  <div class="section-label">04 / Steering Logic</div>
+  <h2>Brake Line Control</h2>
+  <div class="steering-grid">
+    <div>
+      <svg id="steering-svg" viewBox="0 0 480 340" preserveAspectRatio="xMidYMid meet">
+        <!-- compass background -->
+        <circle cx="240" cy="170" r="130" fill="rgba(0,229,255,0.03)" stroke="rgba(0,229,255,0.15)" stroke-width="1"/>
+        <circle cx="240" cy="170" r="90" fill="none" stroke="rgba(0,229,255,0.08)" stroke-width="1" stroke-dasharray="3,3"/>
+        <circle cx="240" cy="170" r="50" fill="none" stroke="rgba(0,229,255,0.08)" stroke-width="1"/>
+
+        <!-- compass ticks -->
+        <g stroke="rgba(255,255,255,0.2)" stroke-width="1" font-family="'Share Tech Mono'" font-size="9" fill="rgba(255,255,255,0.3)" text-anchor="middle">
+          <line x1="240" y1="40" x2="240" y2="52"/><text x="240" y="36">N</text>
+          <line x1="370" y1="170" x2="358" y2="170"/><text x="378" y="174">E</text>
+          <line x1="240" y1="300" x2="240" y2="288"/><text x="240" y="312">S</text>
+          <line x1="110" y1="170" x2="122" y2="170"/><text x="102" y="174">W</text>
+        </g>
+
+        <!-- Home marker -->
+        <circle cx="240" cy="60" r="5" fill="rgba(127,255,107,0.8)" filter="url(#glow)"/>
+        <text x="255" y="64" font-family="'Share Tech Mono'" font-size="9" fill="#7fff6b">HOME</text>
+
+        <!-- Current heading arrow (animated) -->
+        <g id="heading-arrow">
+          <line id="heading-line" x1="240" y1="170" x2="240" y2="70" stroke="#00e5ff" stroke-width="2" marker-end="url(#arr)"/>
+          <text id="heading-text" x="255" y="175" font-family="'Share Tech Mono'" font-size="10" fill="#00e5ff">HEADING</text>
+        </g>
+
+        <!-- Course to home arrow -->
+        <g id="home-arrow">
+          <line id="home-line" x1="240" y1="170" x2="240" y2="70" stroke="rgba(127,255,107,0.5)" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arr)"/>
+        </g>
+
+        <!-- Course error arc -->
+        <path id="error-arc" d="" stroke="rgba(255,107,53,0.6)" stroke-width="2" fill="rgba(255,107,53,0.1)"/>
+
+        <!-- Center dot -->
+        <circle cx="240" cy="170" r="4" fill="#00e5ff"/>
+
+        <!-- Parafoil icon (center) -->
+        <path d="M240,158 Q228,150 226,160 Q233,166 240,168 Q247,166 254,160 Q252,150 240,158" fill="rgba(255,107,53,0.4)" stroke="#ff6b35" stroke-width="1"/>
+        <line x1="230" y1="163" x2="240" y2="170" stroke="rgba(255,255,255,0.3)" stroke-width="0.8"/>
+        <line x1="250" y1="163" x2="240" y2="170" stroke="rgba(255,255,255,0.3)" stroke-width="0.8"/>
+
+        <!-- Error label -->
+        <text id="error-label" x="240" y="320" font-family="'Share Tech Mono'" font-size="11" fill="rgba(255,107,53,0.8)" text-anchor="middle">Course error: 0°</text>
+      </svg>
+    </div>
+
+    <div class="servo-panel">
+      <h3>BRAKE LINE COMMANDS</h3>
+
+      <div class="servo-row">
+        <div class="servo-name">LEFT<br><span style="font-size:9px;color:rgba(255,255,255,0.3)">pin 9</span></div>
+        <div class="servo-bar-wrap">
+          <div class="servo-bar" id="left-bar" style="width:50%; background:var(--accent)"></div>
+        </div>
+        <div class="servo-val" id="left-val">1500</div>
+      </div>
+      <div class="servo-row">
+        <div class="servo-name">RIGHT<br><span style="font-size:9px;color:rgba(255,255,255,0.3)">pin 10</span></div>
+        <div class="servo-bar-wrap">
+          <div class="servo-bar" id="right-bar" style="width:50%; background:var(--accent)"></div>
+        </div>
+        <div class="servo-val" id="right-val">1500</div>
+      </div>
+
+      <div style="height:1px; background:rgba(255,255,255,0.06); margin:20px 0"></div>
+
+      <div style="font-family:var(--mono); font-size:10px; color:var(--dim); line-height:2.2">
+        <div style="display:flex; justify-content:space-between">
+          <span>PWM range</span><span style="color:var(--text)">1000 – 2000 μs</span>
+        </div>
+        <div style="display:flex; justify-content:space-between">
+          <span>Neutral</span><span style="color:var(--text)">1500 μs</span>
+        </div>
+        <div style="display:flex; justify-content:space-between">
+          <span>Full pull</span><span style="color:var(--text)">2000 μs</span>
+        </div>
+        <div style="display:flex; justify-content:space-between">
+          <span>P-gain (kP)</span><span style="color:var(--text)">2.0</span>
+        </div>
+        <div style="display:flex; justify-content:space-between">
+          <span>Max steer</span><span style="color:var(--text)">±500 μs</span>
+        </div>
+        <div style="display:flex; justify-content:space-between">
+          <span>Update rate</span><span style="color:var(--text)">50 Hz</span>
+        </div>
+      </div>
+
+      <div style="height:1px; background:rgba(255,255,255,0.06); margin:20px 0"></div>
+
+      <div style="font-family:var(--mono); font-size:10px; line-height:1.8">
+        <div style="color:rgba(255,107,53,0.8); margin-bottom:4px; letter-spacing:1px">SPIRAL RECOVERY</div>
+        <div style="color:var(--dim)">Left = Right = 1700 μs</div>
+        <div style="color:var(--dim)">Both brakes pulled equally</div>
+        <div style="color:var(--dim)">Exits when &lt; 45°/s rotation</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <span>CORNELL ROCKETRY TEAM · BLiMS AUTOPILOT</span>
+  <span>Arduino Mega · C++ · TinyGPS+ · PWMServo · Adafruit 10DOF</span>
+</footer>
+
+<script>
+// ── FLIGHT ANIMATION ──
+const phases = [
+  { name: 'INIT',        color: '#00e5ff', tPhase: 'INIT',     alt: 0,    vs: 0,    sats: 0,  course: '---', ls: 1500, rs: 1500, dist: '---' },
+  { name: 'LAUNCH MODE', color: '#00e5ff', tPhase: 'LAUNCH',   alt: 0,    vs: 0.2,  sats: 8,  course: '000', ls: 1500, rs: 1500, dist: 0 },
+  { name: 'BOOSTER',     color: '#ffcc00', tPhase: 'BOOSTER',  alt: 800,  vs: 42,   sats: 8,  course: '012', ls: 1500, rs: 1500, dist: 48 },
+  { name: 'DROGUE',      color: '#00e5ff', tPhase: 'DROGUE',   alt: 1200, vs: -8,   sats: 8,  course: '025', ls: 1500, rs: 1500, dist: 180 },
+  { name: 'MAIN',        color: '#ff6b35', tPhase: 'MAIN',     alt: 900,  vs: -3.2, sats: 8,  course: '045', ls: 1500, rs: 1640, dist: 420 },
+  { name: 'MAIN',        color: '#ff6b35', tPhase: 'MAIN',     alt: 500,  vs: -3.1, sats: 8,  course: '058', ls: 1500, rs: 1580, dist: 280 },
+  { name: 'MAIN',        color: '#ff6b35', tPhase: 'MAIN',     alt: 200,  vs: -2.9, sats: 8,  course: '062', ls: 1530, rs: 1500, dist: 95 },
+  { name: 'LANDED',      color: '#7fff6b', tPhase: 'LANDED',   alt: 0,    vs: 0,    sats: 8,  course: '---', ls: 1500, rs: 1500, dist: 0 },
+];
+
+// Path keyframes: [svgX, svgY, rotation, showParafoil, showExhaust, showDrogue]
+const keyframes = [
+  [110, 440,   0, false, false, false], // 0: init on pad — nose up
+  [110, 440,   0, false, true,  false], // 1: launch mode — vertical
+  [210, 160,  10, false, true,  false], // 2: booster — slight arc tilt
+  [300,  68,  30, false, false, true],  // 3: drogue descent — drogue chute out
+  [430, 120,  20, true,  false, false], // 4: main parafoil deploys
+  [600, 220,  30, true,  false, false], // 5: main mid
+  [820, 330,  30, true,  false, false], // 6: main late
+  [1060, 440,  0, false, false, false], // 7: landed
+];
+
+let animPhase = 0;
+let animT = 0;
+const PHASE_DUR = 120; // frames per phase
+const TOTAL = keyframes.length - 1;
+
+const rocketG = document.getElementById('rocket-group');
+const parafoilG = document.getElementById('parafoil-group');
+const exhaust = document.getElementById('exhaust');
+const deployRing = document.getElementById('deploy-ring');
+const fsmActive = document.getElementById('fsm-active');
+
+// FSM node positions (cx, cy, w, h)
+const fsmNodePos = {
+  0: [70, 172, 90, 56],
+  1: [255, 172, 90, 56],
+  2: [445, 172, 90, 56],
+  3: [635, 172, 90, 56],
+  4: [820, 172, 90, 56],
+  5: [960, 172, 90, 56],
+  6: [960, 310, 90, 56],
+};
+
+function lerp(a, b, t) { return a + (b - a) * t; }
+function easeInOut(t) { return t < 0.5 ? 2*t*t : -1+(4-2*t)*t; }
+
+function updateTelemetry(idx, frac) {
+  const a = phases[Math.min(idx, phases.length-1)];
+  const b = phases[Math.min(idx+1, phases.length-1)];
+  const t = easeInOut(frac);
+
+  const alt = Math.round(lerp(a.alt, b.alt, t));
+  const vs = lerp(a.vs, b.vs, t);
+  const dist = (typeof a.dist === 'number' && typeof b.dist === 'number')
+    ? Math.round(lerp(a.dist, b.dist, t)) : a.dist;
+
+  document.getElementById('t-phase').textContent = a.tPhase;
+  document.getElementById('phase-name').textContent = a.name;
+  document.getElementById('t-alt').innerHTML = alt + '<span class="telem-unit">m</span>';
+  document.getElementById('t-vs').innerHTML = vs.toFixed(1) + '<span class="telem-unit">m/s</span>';
+  document.getElementById('t-sats').textContent = a.sats;
+  document.getElementById('t-course').innerHTML = a.course + (a.course !== '---' ? '<span class="telem-unit">°</span>' : '');
+  document.getElementById('t-lservo').innerHTML = Math.round(lerp(a.ls, b.ls, t)) + '<span class="telem-unit">μs</span>';
+  document.getElementById('t-rservo').innerHTML = Math.round(lerp(a.rs, b.rs, t)) + '<span class="telem-unit">μs</span>';
+  document.getElementById('t-dist').innerHTML = (typeof dist === 'number' ? dist : dist) + (typeof dist === 'number' ? '<span class="telem-unit">m</span>' : '');
+
+  // Update FSM highlight
+  const phaseNum = Math.min(idx, 7);
+  const nd = fsmNodePos[Math.min(phaseNum, 6)];
+  if (nd) {
+    fsmActive.setAttribute('x', nd[0]);
+    fsmActive.setAttribute('y', nd[1]);
+    fsmActive.setAttribute('width', nd[2]);
+    fsmActive.setAttribute('height', nd[3]);
+  }
+}
+
+let exhaustScale = 1;
+let frame = 0;
+function animate() {
+  frame++;
+  const phaseIdx = Math.floor(animT / PHASE_DUR);
+  const phaseFrac = (animT % PHASE_DUR) / PHASE_DUR;
+
+  if (phaseIdx >= TOTAL) {
+    animT = 0;
+    requestAnimationFrame(animate);
+    return;
+  }
+
+  const kA = keyframes[phaseIdx];
+  const kB = keyframes[phaseIdx + 1];
+  const t = easeInOut(phaseFrac);
+
+  let x = lerp(kA[0], kB[0], t);
+  let y = lerp(kA[1], kB[1], t);
+  let rot = lerp(kA[2], kB[2], t);
+  const showParafoil = kA[3];
+  const showExhaust = kA[4];
+  const showDrogue  = kA[5];
+
+  // S-curve oscillation during glide (phases 4-6)
+  if (showParafoil && phaseIdx >= 4) {
+    const swingAmp = 68;
+    const swingFreq = 0.022;
+    x += Math.sin(frame * swingFreq) * swingAmp;
+    rot = Math.cos(frame * swingFreq) * 38; // bank hard into each turn
+  }
+
+  const droguG = document.getElementById('drogue-group');
+  rocketG.setAttribute('transform', `translate(${x},${y}) rotate(${rot})`);
+  parafoilG.setAttribute('transform', `translate(${x},${y}) rotate(${rot})`);
+  parafoilG.setAttribute('opacity', showParafoil ? 1 : 0);
+  rocketG.setAttribute('opacity', showParafoil ? 0 : 1);
+  droguG.setAttribute('opacity', showDrogue ? (0.7 + 0.3 * Math.sin(frame * 0.15)) : 0);
+  exhaust.setAttribute('opacity', showExhaust ? (0.4 + 0.3 * Math.sin(frame * 0.4)) : 0);
+
+  // Deploy ring pulse at parafoil deploy
+  if (phaseIdx === 3 && phaseFrac < 0.3) {
+    const s = 8 + 30 * (phaseFrac / 0.3);
+    const o = 0.8 * (1 - phaseFrac / 0.3);
+    deployRing.setAttribute('r', s);
+    deployRing.setAttribute('opacity', o);
+  } else {
+    deployRing.setAttribute('opacity', 0);
+  }
+
+  updateTelemetry(phaseIdx, phaseFrac);
+  animT++;
+  requestAnimationFrame(animate);
+}
+animate();
+
+// ── FSM TOOLTIP ──
+const tooltip = document.getElementById('fsm-tooltip');
+document.querySelectorAll('.fsm-node').forEach(node => {
+  node.addEventListener('mouseenter', (e) => {
+    const rect = node.querySelector('rect');
+    const phase = node.dataset.phase;
+    const phaseNames = ['INIT','LAUNCH MODE','BOOSTER','DROGUE','MAIN','SPIRAL','LANDED'];
+    document.getElementById('tt-title').textContent = `PHASE ${phase}: ${phaseNames[phase]}`;
+    document.getElementById('tt-entry').textContent = '→ ' + node.dataset.entry;
+    document.getElementById('tt-exit').textContent = '← ' + node.dataset.exit;
+    tooltip.style.left = (e.pageX + 12) + 'px';
+    tooltip.style.top = (e.pageY - 20) + 'px';
+    tooltip.classList.add('show');
+  });
+  node.addEventListener('mouseleave', () => tooltip.classList.remove('show'));
+  node.addEventListener('mousemove', (e) => {
+    tooltip.style.left = (e.pageX + 12) + 'px';
+    tooltip.style.top = (e.pageY - 20) + 'px';
+  });
+});
+
+// ── STEERING COMPASS ANIMATION ──
+let compassFrame = 0;
+function animateCompass() {
+  compassFrame++;
+  const t = compassFrame * 0.015;
+
+  // Simulate heading oscillating around a target
+  const targetHeading = 60; // degrees (direction to home)
+  const currentHeading = targetHeading + 35 * Math.sin(t * 0.7) + 15 * Math.sin(t * 1.3);
+  const courseError = currentHeading - targetHeading;
+
+  // Convert to SVG coords (0° = North = up)
+  function degToXY(deg, r, cx, cy) {
+    const rad = (deg - 90) * Math.PI / 180;
+    return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)];
+  }
+
+  const cx = 240, cy = 170, r = 115;
+  const [hx, hy] = degToXY(currentHeading, r, cx, cy);
+  const [tx, ty] = degToXY(targetHeading, r, cx, cy);
+
+  document.getElementById('heading-line').setAttribute('x2', hx);
+  document.getElementById('heading-line').setAttribute('y2', hy);
+  document.getElementById('home-line').setAttribute('x2', tx);
+  document.getElementById('home-line').setAttribute('y2', ty);
+  document.getElementById('heading-text').setAttribute('x', hx + 8);
+  document.getElementById('heading-text').setAttribute('y', hy);
+
+  // Error arc
+  const startRad = (targetHeading - 90) * Math.PI / 180;
+  const endRad = (currentHeading - 90) * Math.PI / 180;
+  const ar = 70;
+  const sx = cx + ar * Math.cos(startRad);
+  const sy = cy + ar * Math.sin(startRad);
+  const ex = cx + ar * Math.cos(endRad);
+  const ey = cy + ar * Math.sin(endRad);
+  const largeArc = Math.abs(courseError) > 180 ? 1 : 0;
+  const sweep = courseError > 0 ? 1 : 0;
+  document.getElementById('error-arc').setAttribute('d',
+    `M ${cx} ${cy} L ${sx} ${sy} A ${ar} ${ar} 0 ${largeArc} ${sweep} ${ex} ${ey} Z`);
+  document.getElementById('error-label').textContent = `Course error: ${courseError.toFixed(1)}°`;
+
+  // Servo values
+  const steer = Math.max(-500, Math.min(500, courseError * 2));
+  let leftPWM = 1500, rightPWM = 1500;
+  if (steer > 0) rightPWM = 1500 + steer;
+  else leftPWM = 1500 + (-steer);
+
+  const leftPct = ((leftPWM - 1000) / 1000) * 100;
+  const rightPct = ((rightPWM - 1000) / 1000) * 100;
+
+  document.getElementById('left-bar').style.width = leftPct + '%';
+  document.getElementById('right-bar').style.width = rightPct + '%';
+  document.getElementById('left-bar').style.background = leftPWM > 1500 ? 'var(--accent2)' : 'var(--accent)';
+  document.getElementById('right-bar').style.background = rightPWM > 1500 ? 'var(--accent2)' : 'var(--accent)';
+  document.getElementById('left-val').textContent = Math.round(leftPWM);
+  document.getElementById('right-val').textContent = Math.round(rightPWM);
+
+  requestAnimationFrame(animateCompass);
+}
+animateCompass();
+</script>
+</body>
+</html>
